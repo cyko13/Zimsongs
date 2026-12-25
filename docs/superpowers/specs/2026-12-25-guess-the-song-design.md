@@ -18,3 +18,7 @@ broken videos are swapped automatically; rooms are deleted after 12 hours.
 
 **Look:** a street gig poster. Black ink on flat coloured paper that changes every song, one typeface (Archivo) fitted to the column width,
 players' names as the line-up, the video printed in one ink until the reveal. No emoji, rounded cards, shadows, gradients or confetti.
+
+**Update, play on one screen:** `/play` now opens with a Play button and no code. Answer on that screen by click, tap, A to D, 1 to 4,
+or a TV remote's arrows and OK. Adding names makes players take turns, with an equal number of songs each. This mode makes no server calls.
+The phone version is still there behind "Play with everyone's phones".
