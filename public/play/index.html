@@ -81,6 +81,17 @@ ol{list-style:none}
 .reveal .verdict{display:block}
 .verdict .fit{line-height:1}
 .here .board .up{font-weight:800}
+.here:not(.reveal) .side{overflow:visible}
+.verdict p{font-weight:700;font-size:clamp(18px,1.7vw,32px);margin-bottom:.4em}
+.here .clock{font-size:min(30vh,20vw);font-size:min(30svh,20vw)}
+.ask{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-top:clamp(10px,1.4vw,26px)}
+.ask p{width:100%;font-weight:700;font-size:clamp(17px,1.5vw,30px);margin-bottom:8px}
+.ask .btn{font-size:clamp(20px,1.8vw,34px);padding:10px 22px;min-height:52px}
+.reveal .ask,.reveal .track{display:none}
+.track{display:flex;gap:4px;height:14px}
+.track span{flex:1 1 0;border:2px solid var(--ink);opacity:.35}
+.track .open{opacity:1}
+.track i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
 .board{display:none;position:relative;flex:1}
 .reveal .board{display:block}.reveal .clock,.reveal .answered{display:none}
 .row{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto auto;gap:.4em;align-items:center;font-weight:800;border-bottom:3px solid var(--ink);line-height:1;letter-spacing:-.015em}
@@ -139,8 +150,10 @@ html:has(#nl-badge-frame) #phone{padding-bottom:70px}
   .ticket{max-width:280px}
   #host main.play{grid-template-columns:1fr;grid-template-rows:26vh 30vh minmax(0,1fr);grid-template-rows:26svh 30svh minmax(0,1fr)}
   .clock{font-size:22vh;font-size:22svh}.bar{gap:14px}
-  #host main.play.here{grid-template-rows:24vh 17vh minmax(0,1fr);grid-template-rows:24svh 17svh minmax(0,1fr)}
-  .here .clock{font-size:20vh;font-size:20svh}
+  #host main.play.here{grid-template-rows:20vh auto minmax(0,1fr);grid-template-rows:20svh auto minmax(0,1fr)}
+  .here .clock{font-size:17vh;font-size:17svh;min-width:1.05em}
+  .here:not(.reveal) .side{display:grid;grid-template-columns:auto 1fr;column-gap:18px;align-items:center;overflow:visible}
+  .here .ask{margin:0}
   .here .opts{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr)}.here .opt:nth-child(3){border-bottom:4px solid}
   html:has(#nl-badge-frame) #host main.play.here{padding-bottom:64px}.here .opt{font-size:24px}
   #host main.play.here.reveal{grid-template-rows:24vh 34vh minmax(0,1fr);grid-template-rows:24svh 34svh minmax(0,1fr)}
@@ -156,6 +169,8 @@ html:has(#nl-badge-frame) #phone{padding-bottom:70px}
 <script src="/play/hits.js"></script>
 <script>
 "use strict";
+/* On one screen: hear 2 seconds, then as much more as you ask for. Each step is worth less. */
+const STEPS = [2, 4, 7, 11, 16], WORTH = [1000, 800, 600, 400, 200];
 const SONGS = 10, ANSWER_MS = 15000, LEAD_MS = 3300, REVEAL_MS = 9000, ALL_IN_MS = 700;
 const LETTER = "ABCD";
 const STOCK = ["#ffc81f", "#ff7f45", "#ff9ec0", "#7cc7f2", "#52c480"]; // paper colours; TV and phones change together
@@ -232,6 +247,16 @@ class Deck { // one YouTube player; two of them take turns so the next song is a
     return good;
   }
   go(){ try { this.p.unMute(); this.p.setVolume(100); this.p.playVideo(); } catch(e) {} }
+  async clip(ms, tick){ // play the first ms of the clip, counting only time when sound is really playing
+    const mine = this.turn = (this.turn || 0) + 1; let played = 0, last = performance.now();
+    try { this.p.pauseVideo(); this.p.seekTo(this.start, true); } catch(e) {} this.go();
+    while (this.turn === mine && played < ms) {
+      await sleep(20); const t = performance.now(); let on = false; try { on = this.p.getPlayerState() === 1; } catch(e) {}
+      if (on) played += t - last; last = t; if (this.turn === mine) tick(Math.min(played, ms));
+    }
+    if (this.turn === mine) try { this.p.pauseVideo(); } catch(e) {}
+  }
+  release(){ this.turn = (this.turn || 0) + 1; }
   get playing(){ try { return this.p.getPlayerState() === 1 || this.p.getPlayerState() === 3; } catch(e) { return false; } }
   async fade(){ for (let v = 90; v >= 0; v -= 15) { try { this.p.setVolume(v); } catch(e) {} await sleep(45); } try { this.p.pauseVideo(); } catch(e) {} }
 }
@@ -268,7 +293,7 @@ function home(){
   const add = () => { const n = input.value.replace(/\s+/g, " ").trim(); if (n && list.length < 8) { list.push(n); input.value = ""; paint(); } };
   form.addEventListener("submit", e => { e.preventDefault(); add(); });
   const other = el("div", "others", btn("Join a game with a code", "quiet", () => joinForm("")), btn("Play with everyone\u2019s phones", "quiet", hostStart));
-  root.replaceChildren(el("main", "lobby home", el("div", "head", big("Guess the Song", .25, "h1"), el("p", "how", "Zimbabwe\u2019s biggest hits, 1980 to 2025. Hear a song, pick its name.")), el("div", "bill", play, names, form, tip, other)));
+  root.replaceChildren(el("main", "lobby home", el("div", "head", big("Guess the Song", .25, "h1"), el("p", "how", "Zimbabwe\u2019s biggest hits, 1980 to 2025. Can you name them in two seconds?")), el("div", "bill", play, names, form, tip, other)));
   paint(); play.focus({ preventScroll: true });
 }
 function loadYouTube(){ if (loadYouTube.done) return; loadYouTube.done = true; const y = el("script"); y.src = "https://www.youtube.com/iframe_api"; document.head.append(y); }
@@ -309,15 +334,16 @@ async function begin(){
 function gameScreen(){
   decks = [new Deck, new Deck]; turn = 0;
   const card = el("div", "card", "Get ready"), screen = el("div", "screen", decks[0].box, decks[1].box, card);
-  const clock = el("div", "clock"), answered = el("div", "answered"), list = el("ol"), board = el("div", "board", list), verdict = el("div", "verdict");
+  const clock = el("div", "clock"), answered = el("div", "answered"), list = el("ol"), board = el("div", "board", list), verdict = el("div", "verdict"), ask = el("div", "ask"), track = el("div", "track");
+  ask.hidden = track.hidden = true;
   const opts = el("div", "opts"), fuse = el("div", "fuse"), named = el("div", "named"), song = el("span", "song");
   const pause = btn("Pause", "quiet", () => { H.paused = !H.paused; pause.textContent = H.paused ? "Resume" : "Pause"; });
   const skip = btn("Skip", "quiet", () => { H.skip = true; });
-  const main = el("main", "play", screen, el("div", "side", clock, answered, verdict, board), el("div", "foot", fuse, opts, named));
+  const main = el("main", "play", screen, el("div", "side", clock, ask, answered, verdict, board), el("div", "foot", fuse, track, opts, named));
   fuse.hidden = true;
   root.replaceChildren(el("div", "bar", song, H.local ? btn("Quit", "quiet", () => location.reload()) : el("span", "", "Join with " + H.code), pause, skip), main);
   main.classList.toggle("here", H.local);
-  ui = { verdict, card, screen, named, list, board, opts, answered, clock, fuse, song, main };
+  ui = { verdict, ask, track, card, screen, named, list, board, opts, answered, clock, fuse, song, main };
 }
 async function playRound(){
   const next = await upcoming;
@@ -325,33 +351,48 @@ async function playRound(){
   const { s: song, d } = next, opts = choices(song), right = opts.indexOf(song), n = ++H.n;
   H.picks = {}; H.turn = H.local ? H.players[(H.round - 1) % H.players.length] : null;
   const taking = H.local && H.players.length > 1;
-  const startsAt = now() + LEAD_MS, endsAt = startsAt + ANSWER_MS;
+  const startsAt = now() + LEAD_MS, endsAt = H.local ? Infinity : startsAt + ANSWER_MS;
   await push({ phase: "question", n, round: H.round, total: H.total, startsAt, endsAt, opts: opts.map(o => [o[0], o[1]]) });
 
   paper(H.round - 1); ui.main.classList.remove("reveal"); ui.opts.replaceChildren(); ui.answered.replaceChildren(); ui.fuse.hidden = true;
-  ui.song.textContent = `Song ${H.round} of ${H.total}`; ui.card.textContent = H.round === H.total ? "Last song" : "Get ready"; ui.card.hidden = false; ui.verdict.replaceChildren();
+  ui.song.textContent = `Song ${H.round} of ${H.total}`; ui.card.textContent = H.round === H.total ? "Last song" : "Get ready"; ui.card.hidden = false; ui.verdict.replaceChildren(); ui.ask.hidden = ui.track.hidden = true;
   if (taking) { ui.song.textContent += `, ${H.turn.name}`; ui.card.textContent = `${H.turn.name}, you\u2019re up`; }
   ui.card.classList.toggle("long", taking);
   decks.forEach(x => x.box.classList.toggle("on", x === d));
   for (let c = 3; c > 0; c--) { ui.clock.textContent = c; beep(c === 1 ? 660 : 440, 0, .16); await until(startsAt - (c - 1) * 1000); }
 
-  let allIn = 0;
-  d.go(); H.skip = false;
-  const { clock, fuse } = ui; ui.card.hidden = true; fuse.hidden = false; fuse.getAnimations().forEach(a => a.cancel()); shrink(fuse, startsAt, endsAt);
+  let allIn = 0, step = 0;
+  H.skip = false; if (!H.local) d.go();
+  const { clock, fuse } = ui; ui.card.hidden = true; fuse.hidden = H.local; if (!H.local) { fuse.getAnimations().forEach(a => a.cancel()); shrink(fuse, startsAt, endsAt); }
   ui.opts.replaceChildren(...opts.map((o, i) => {
     const e = el(H.local ? "button" : "div", "opt", el("b", "", LETTER[i]), el("div", "", o[0], el("small", "", o[1])));
     if (H.local) { e.type = "button"; e.addEventListener("click", () => {
       if (H.picks[H.turn.id] || now() > endsAt) return;
-      H.picks[H.turn.id] = { c: i, ms: Math.max(0, now() - startsAt) }; allIn = now(); e.classList.add("mine"); ui.opts.classList.add("locked"); beep(620, 0, .08, .1); }); }
+      H.picks[H.turn.id] = { c: i, step }; d.release(); allIn = now(); e.classList.add("mine"); ui.opts.classList.add("locked"); beep(620, 0, .08, .1); }); }
     return e; }));
   ui.opts.classList.remove("locked");
 
+  if (H.local) listenScreen();
+  function listenScreen(){
+    const bars = STEPS.map((x, i) => { const b = el("i"), w = el("span", "", b); w.style.flexGrow = x - (STEPS[i - 1] || 0); return w; });
+    const worth = el("p"), more = btn("", "btn", () => { if (step < STEPS.length - 1 && !allIn) { step++; hear(); } }), again = btn("Replay", "quiet", () => { if (!allIn) hear(); });
+    const hear = () => {
+      clock.textContent = STEPS[step]; worth.textContent = `seconds, worth ${points(WORTH[step])} points`;
+      if (step < STEPS.length - 1) more.textContent = `Hear ${STEPS[step + 1]} seconds`; else { const had = document.activeElement === more; more.hidden = true; if (had) again.focus(); }
+      bars.forEach((b, i) => { b.className = i <= step ? "open" : ""; });
+      d.clip(STEPS[step] * 1000, ms => bars.forEach((b, i) => { const from = (STEPS[i - 1] || 0) * 1000, to = STEPS[i] * 1000; b.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (ms - from) / (to - from)))})`; }));
+    };
+    ui.replay = hear; ui.ask.replaceChildren(worth, more, again); ui.track.replaceChildren(...bars); ui.ask.hidden = ui.track.hidden = false;
+    hear(); more.focus({ preventScroll: true });
+  }
+
   let answers = {}, over = false;
   const tick = setInterval(() => {
+    if (H.local) return;
     const left = Math.max(0, Math.ceil((endsAt - now()) / 1000));
     if (clock.textContent !== String(left)) { clock.textContent = left; if (left <= 5 && left > 0) { beep(880, 0, .06, .07); } }
   }, 100);
-  const nudge = setTimeout(() => { if (!d.playing) { const b = btn("Tap for sound", "btn tapsound", () => { d.go(); b.remove(); }); ui.screen.append(b); } }, 2500);
+  const nudge = setTimeout(() => { let begun = d.playing; try { begun ||= d.p.getCurrentTime() > d.start + .3; } catch(e) {} if (!begun) { const b = btn("Tap for sound", "btn tapsound", () => { H.local ? ui.replay() : d.go(); b.remove(); }); ui.screen.append(b); } }, 2500);
   (async () => { while (!over) { try {
       const r = await refresh(); if (over) break; answers = r.answers;
       if (H.local) { await sleep(300); continue; }
@@ -364,21 +405,21 @@ async function playRound(){
     } catch(e) {} await sleep(600); } })();
   await until(endsAt + 500, () => H.skip || (allIn && now() > allIn + ALL_IN_MS));
   try { answers = (await refresh()).answers; } catch(e) {}
-  over = true; clearInterval(tick); clearTimeout(nudge); ui.screen.querySelector(".tapsound")?.remove();
+  over = true; if (H.local) { d.release(); d.go(); } clearInterval(tick); clearTimeout(nudge); ui.screen.querySelector(".tapsound")?.remove();
 
   const before = ranking().map(p => p.id);
   for (const p of H.players) {
     if (H.local && p !== H.turn) { (H.score[p.id] ||= { s: 0, k: 0, d: 0, w: 0 }).d = 0; continue; }
     const s = H.score[p.id] ||= { s: 0, k: 0, d: 0, ok: false }, a = answers[p.id];
     s.ok = !!a && a.c === right; s.k = s.ok ? s.k + 1 : 0; s.a = !!a;
-    s.d = s.ok ? 500 + Math.round(500 * (1 - Math.min(1, a.ms / ANSWER_MS))) + 100 * Math.min(3, s.k - 1) : 0;
+    s.d = !s.ok ? 0 : H.local ? WORTH[a.step] : 500 + Math.round(500 * (1 - Math.min(1, a.ms / ANSWER_MS))) + 100 * Math.min(3, s.k - 1);
     s.s += s.d; s.w = (s.w || 0) + (s.ok ? 1 : 0);
   }
   const last = H.round === H.total;
   ranking().forEach((p, i) => { H.score[p.id].r = i + 1; });
   const sent = push({ phase: "reveal", n, round: H.round, total: H.total, right, song: song.slice(0, 3), score: H.score });
   const anyone = H.local ? H.score[H.turn.id].ok : Object.values(H.score).some(s => s.ok);
-  if (H.local) { const t = H.score[H.turn.id]; ui.verdict.replaceChildren(big(t.ok ? "Right" : t.a ? "Wrong" : "No answer", .24)); }
+  if (H.local) { const t = H.score[H.turn.id]; ui.verdict.replaceChildren(big(t.ok ? "Right" : t.a ? "Wrong" : "No answer", .24)); if (t.ok) ui.verdict.append(el("p", "", `in ${STEPS[answers[H.turn.id].step]} seconds`)); }
   anyone ? mbira([523, 659, 784, 1047]) : beep(150, 0, .5, .2, "sawtooth");
   ui.named.replaceChildren(big(song[0], .2), el("p", "", `${song[1]}, ${song[2]}`));
   ui.main.classList.add("reveal");
@@ -404,7 +445,7 @@ async function finish(){
   await push({ phase: "end", n: H.n, score: H.score, of: order.length });
   const tie = order[1] && H.score[top?.id]?.s === H.score[order[1].id]?.s;
   const best = top ? H.score[top.id]?.s || 0 : 0;
-  const rows = el("ol", "", ...order.slice(1, 5).map((p, i) => { if (H.score[p.id]) H.score[p.id].d = 0; return rowOf(p, i + 1); }));
+  const rows = el("ol", "", ...order.map((p, i) => [p, i]).filter(([p, i]) => tie ? H.score[p.id]?.s !== best : i > 0).slice(0, 4).map(([p, i]) => { if (H.score[p.id]) H.score[p.id].d = 0; return rowOf(p, i); }));
   const winners = tie ? order.filter(p => H.score[p.id]?.s === best).map(p => p.name).join(" & ") : top?.name || "Nobody";
   const solo = H.local && order.length === 1, foot = el("div", "others", btn("Play again", "btn", begin), H.local ? btn("Change players", "quiet", () => { H.busy = false; home(); }) : null);
   if (solo) root.replaceChildren(el("main", "poster", el("div", "", big(`${H.score[top.id].w} out of ${H.total}`, .5, "h1"), el("p", "sub", `${points(best)} points`)), foot));
@@ -513,6 +554,10 @@ addEventListener("keydown", e => {
     const k = e.key.toLowerCase(), i = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
     if (i >= 0 && k.length === 1) { opts[i].click(); return; }
     const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.key], at = opts.indexOf(document.activeElement);
+    if (k === "r") { ui.ask.lastChild.click(); return; }
+    const ask = [...ui.ask.querySelectorAll("button")].filter(b => !b.hidden), on = ask.indexOf(document.activeElement);
+    if (move && on >= 0) { e.preventDefault(); const to = on + (move > 0 ? 1 : -1); (ask[to] || (move > 0 ? opts[0] : ask[on])).focus(); return; }
+    if (e.key === "ArrowUp" && at >= 0 && at < 2) { e.preventDefault(); ask[0].focus(); return; }
     if (move) { e.preventDefault(); const to = at < 0 ? 0 : at + move; if (opts[to] && !(Math.abs(move) === 1 && at >= 0 && (at >> 1) !== (to >> 1))) opts[to].focus(); }
   } else if (/^Arrow/.test(e.key)) { // step through whatever buttons are on screen
     const all = [...document.querySelectorAll("#host button, #host input")].filter(b => b.offsetParent && !b.disabled), at = all.indexOf(document.activeElement);

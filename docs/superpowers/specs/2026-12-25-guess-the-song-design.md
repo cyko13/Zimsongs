@@ -22,3 +22,6 @@ players' names as the line-up, the video printed in one ink until the reveal. No
 **Update, play on one screen:** `/play` now opens with a Play button and no code. Answer on that screen by click, tap, A to D, 1 to 4,
 or a TV remote's arrows and OK. Adding names makes players take turns, with an equal number of songs each. This mode makes no server calls.
 The phone version is still there behind "Play with everyone's phones".
+
+**Update, two seconds first:** on one screen there is no countdown clock. You hear 2 seconds, then may ask for 4, 7, 11 and 16.
+A right answer is worth 1,000, 800, 600, 400 or 200 points by how much you heard. Replay is free. One guess per song. The phone version keeps its 15-second race.
