@@ -46,7 +46,7 @@ ol{list-style:none}
 .bill .btn{margin-top:20px}
 .ticket{margin-top:clamp(14px,1.8vw,34px)}
 .ticket svg{display:block;width:100%;height:auto;background:#fff;padding:14px}
-.ticket .fit{margin-top:14px}
+.ticket .fit{margin-bottom:14px}
 .ticket p{font-weight:700;font-size:clamp(16px,1.3vw,24px);margin-top:10px;overflow-wrap:anywhere}
 
 .bar{display:flex;align-items:baseline;gap:28px;padding:10px clamp(16px,2.4vw,48px) 0;font-weight:700;font-size:clamp(16px,1.3vw,24px)}
@@ -93,6 +93,8 @@ ol{list-style:none}
 #phone.wrong{background:var(--ink);color:var(--stock)}
 .who{display:flex;font-weight:800;font-size:20px;border-bottom:4px solid;padding-bottom:8px}
 .who .pts{margin-left:auto;font-variant-numeric:tabular-nums}
+/* Netlify's free-plan badge sits bottom right: keep the answers clear of it */
+html:has(#nl-badge-frame) #phone{padding-bottom:70px}
 .mid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:18px;align-items:flex-start}
 .mid>div:not(.stack){width:100%}
 .mid p{font-size:22px;font-weight:600;line-height:1.25}
@@ -230,8 +232,8 @@ function lobby(){
   const url = location.origin + "/play#" + H.code;
   const q = qrcode(0, "M"); q.addData(url); q.make();
   const ticket = el("div", "ticket"); ticket.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-  ticket.firstChild.setAttribute("aria-label", "QR code to join");
-  ticket.append(el("p", "", "Scan to play, or go to " + location.host + "/play and enter"), big(H.code, .2));
+  ticket.querySelector("svg").setAttribute("aria-label", "QR code to join");
+  ticket.prepend(big(H.code, .2)); ticket.append(el("p", "", "Scan to play, or go to " + location.host + "/play and enter the letters above"));
   const names = el("div", "names"), start = btn("Start the game", "btn", begin), msg = el("p", "msg");
   const m = el("main", "lobby", el("div", "head", big("Guess the Song", .34, "h1"), el("p", "how", "Zimbabwe\u2019s biggest hits, 1980 to 2025. Name each one before your friends do.")), el("div", "bill", names, msg, start), ticket);
   paper(0); root.replaceChildren(m);
@@ -332,7 +334,7 @@ const ranking = () => H.players.slice().sort((a, b) => (H.score[b.id]?.s || 0) -
 const rowOf = (p, i) => { const s = H.score[p.id] || { s: 0, d: 0 }; return el("li", "row", el("span", "rk", i + 1), el("span", "nm", p.name), el("span", "up", s.d ? "+" + points(s.d) : ""), el("span", "sc", points(s.s))); };
 function scoreboard(before){
   const order = ranking(), room = ui.board.clientHeight, step = Math.min(84, Math.max(24, room / Math.max(order.length, 1)));
-  const rows = order.map((p, i) => { const r = rowOf(p, i), was = before.indexOf(p.id); r.style.height = step + "px"; r.style.fontSize = Math.min(38, step * .5) + "px"; r.style.transform = `translateY(${(was < 0 ? i : was) * step}px)`; return r; });
+  const rows = order.map((p, i) => { const r = rowOf(p, i), was = before.indexOf(p.id); r.style.height = step + "px"; r.style.fontSize = Math.min(38, step * .5, ui.board.clientWidth / 14.5) + "px"; r.style.transform = `translateY(${(was < 0 ? i : was) * step}px)`; return r; });
   ui.list.replaceChildren(...rows);
   setTimeout(() => rows.forEach((r, i) => { r.style.transform = `translateY(${i * step}px)`; }), 900);
 }
