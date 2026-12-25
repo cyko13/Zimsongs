@@ -4,7 +4,7 @@
 
 **What they decided:** one room; the most popular songs only; feels like a game; simple and fluid.
 
-**How it plays:** `/play` on a TV or laptop shows a room code and QR. Friends join on their phones with a name and an animal.
+**How it plays:** `/play` on a TV or laptop shows a room code and QR. Friends join on their phones with just a name.
 Ten rounds: 3-2-1, the song plays with its video blurred, phones show four titles, faster correct answers score more (500-1000, plus a streak bonus).
 The video sharpens on the reveal while the scoreboard reorders. Rounds advance by themselves. Winner screen, then Play again.
 
@@ -15,3 +15,6 @@ The video sharpens on the reveal while the scoreboard reorders. Rounds advance b
 
 **Builder's calls:** two YouTube players so the next song is ready during the reveal; the correct answer never reaches phones before the reveal;
 broken videos are swapped automatically; rooms are deleted after 12 hours.
+
+**Look:** a street gig poster. Black ink on flat coloured paper that changes every song, one typeface (Archivo) fitted to the column width,
+players' names as the line-up, the video printed in one ink until the reveal. No emoji, rounded cards, shadows, gradients or confetti.
