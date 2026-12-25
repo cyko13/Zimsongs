@@ -47,7 +47,7 @@ ol{list-style:none}
 .ticket{margin-top:clamp(14px,1.8vw,34px)}
 .ticket svg{display:block;width:100%;height:auto;background:#fff;padding:14px}
 .ticket .fit{margin-bottom:14px}
-.ticket p{font-weight:700;font-size:clamp(16px,1.3vw,24px);margin-top:10px;overflow-wrap:anywhere}
+.way{font-weight:600;font-size:clamp(17px,1.5vw,28px);margin-top:22px}
 
 .bar{display:flex;align-items:baseline;gap:28px;padding:10px clamp(16px,2.4vw,48px) 0;font-weight:700;font-size:clamp(16px,1.3vw,24px)}
 .bar .song{margin-right:auto}
@@ -233,9 +233,9 @@ function lobby(){
   const q = qrcode(0, "M"); q.addData(url); q.make();
   const ticket = el("div", "ticket"); ticket.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   ticket.querySelector("svg").setAttribute("aria-label", "QR code to join");
-  ticket.prepend(big(H.code, .2)); ticket.append(el("p", "", "Scan to play, or go to " + location.host + "/play and enter the letters above"));
+  ticket.prepend(big(H.code, .2));
   const names = el("div", "names"), start = btn("Start the game", "btn", begin), msg = el("p", "msg");
-  const m = el("main", "lobby", el("div", "head", big("Guess the Song", .34, "h1"), el("p", "how", "Zimbabwe\u2019s biggest hits, 1980 to 2025. Name each one before your friends do.")), el("div", "bill", names, msg, start), ticket);
+  const m = el("main", "lobby", el("div", "head", big("Guess the Song", .34, "h1"), el("p", "how", "Zimbabwe\u2019s biggest hits, 1980 to 2025. Name each one before your friends do.")), el("div", "bill", names, msg, start, el("p", "way", `To join, scan the code or go to ${location.host}/play and enter ${H.code}.`)), ticket);
   paper(0); root.replaceChildren(m);
   const shown = new Map();
   const paint = () => {
