@@ -237,9 +237,12 @@ class Deck { // one YouTube player; two of them take turns so the next song is a
   }
   async load(song){
     const [, , , id, start] = song; this.start = start;
-    await ytReady;
+    if (!await Promise.race([ytReady.then(() => true), sleep(20000)])) return false;
     const ready = new Promise(ok => { this.on = s => { if (s === 1) ok(true); if (s === "error") ok(false); }; });
-    if (!this.p) await Promise.race([this.make(id, start), sleep(9000)]);
+    if (!this.p) { // the first load can be slow on a TV: give the player up to 25 seconds to appear
+      this.up = this.make(id, start).then(() => true);
+      if (!await Promise.race([this.up, sleep(25000)])) return false;
+    } else if (!await Promise.race([this.up, sleep(1000)])) return false;
     else { this.p.mute(); this.p.loadVideoById({ videoId: id, startSeconds: start }); }
     const good = await Promise.race([ready, sleep(9000).then(() => false)]);
     this.on = null;
@@ -264,7 +267,7 @@ let decks = [], turn = 0, upcoming = null;
 function nextSong(){ if (!H.deck.length) H.deck = shuffle(HITS.slice()); return H.deck.pop(); }
 function prepare(){ // find the next song that really plays
   const d = decks[turn ^= 1];
-  upcoming = (async () => { for (let k = 0; k < 8; k++) { const s = nextSong(); if (await d.load(s)) return { s, d }; } return null; })();
+  upcoming = (async () => { for (let k = 0; k < 6; k++) { const s = nextSong(); try { if (await d.load(s)) return { s, d }; } catch(e) { console.error(e); } } return null; })();
 }
 function choices(song){
   const others = HITS.filter(h => h !== song).map(h => [Math.abs(h[2] - song[2]) + Math.random() * 16, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -328,7 +331,8 @@ async function begin(){
   gameScreen(); mbira([392, 494, 587, 784]);
   prepare();
   try { for (H.round = 1; H.round <= H.total; H.round++) if (!await playRound()) break; await finish(); }
-  catch(e) { console.error(e); root.replaceChildren(el("main", "poster", el("div", "", big("Connection lost", .3, "h1"), el("p", "sub", "Check the internet, then start a new game.")), btn("New game", "btn", () => location.reload()))); }
+  catch(e) { console.error(e); const yt = e.message === "youtube";
+    root.replaceChildren(el("main", "poster", el("div", "", big(yt ? "No music" : "Connection lost", .3, "h1"), el("p", "sub", yt ? "YouTube isn\u2019t playing in this browser. Try again, or open the game in Chrome." : "Check the internet, then start a new game.")), btn("Try again", "btn", () => location.reload()))); }
   H.busy = false;
 }
 function gameScreen(){
@@ -347,7 +351,7 @@ function gameScreen(){
 }
 async function playRound(){
   const next = await upcoming;
-  if (!next) { ui.card.hidden = false; ui.card.textContent = "YouTube isn\u2019t loading"; await sleep(2500); return false; }
+  if (!next) { throw new Error("youtube"); }
   const { s: song, d } = next, opts = choices(song), right = opts.indexOf(song), n = ++H.n;
   H.picks = {}; H.turn = H.local ? H.players[(H.round - 1) % H.players.length] : null;
   const taking = H.local && H.players.length > 1;
