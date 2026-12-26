@@ -62,14 +62,17 @@ ol{list-style:none}
 
 .bar{display:flex;align-items:baseline;gap:28px;padding:10px clamp(16px,2.4vw,48px) 0;font-weight:700;font-size:clamp(16px,1.3vw,24px)}
 .bar .song{margin-right:auto}
-#host main.play{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(170px,30vh,420px);grid-template-rows:minmax(0,1fr) clamp(170px,30svh,420px);gap:clamp(14px,1.8vw,34px);height:calc(100vh - 58px);height:calc(100svh - 58px);flex:none;padding-top:8px}
+#host main.play{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(170px,30vh,420px);grid-template-rows:minmax(0,1fr) clamp(170px,30svh,420px);gap:clamp(14px,1.8vw,34px);height:calc(100vh - 58px);height:calc(100svh - 58px);flex:none;padding-top:8px}
 .screen{position:relative;overflow:hidden;background:var(--stock);container-type:size;isolation:isolate}
-.screen .yt{position:absolute;inset:0;visibility:hidden;pointer-events:none;mix-blend-mode:multiply}
-.screen .yt.on{visibility:visible}
-.screen .yt>*{position:absolute;left:0;top:0;width:100%;height:100%;border:0;transform:scale(1.4);filter:grayscale(1) contrast(1.5) blur(40px);transition:filter .5s ease-out,transform .5s ease-out}
-.reveal .screen .yt{mix-blend-mode:normal}
-.reveal .screen .yt.on>*{filter:none;transform:none}
-.card{position:absolute;inset:0;background:var(--ink);color:var(--stock);display:grid;place-content:center;padding:4cqw;font-weight:900;font-size:9vw;font-size:min(30cqh,17cqw);line-height:.85;letter-spacing:-.03em;text-align:center}
+/* The YouTube player only supplies the sound: it stays small, behind the solid cover, because it shows the title and artist. */
+.screen .yt{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;z-index:0}
+.screen .yt>*{position:absolute;left:0;top:0;width:320px;height:180px;max-width:100%;max-height:100%;border:0}
+.cover{position:absolute;inset:0;z-index:1;background:var(--stock)}
+.cover svg{display:block;width:100%;height:100%}
+.cover g{transform-box:view-box;transform-origin:100px 100px;animation:spin 1.8s linear infinite paused}
+.cover.spin g{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{position:absolute;inset:0;z-index:2;background:var(--ink);color:var(--stock);display:grid;place-content:center;padding:4cqw;font-weight:900;font-size:9vw;font-size:min(30cqh,17cqw);line-height:.85;letter-spacing:-.03em;text-align:center}
 .card.long{font-size:6vw;font-size:min(20cqh,10cqw)}
 .tapsound{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;z-index:3}
 .side{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -158,8 +161,7 @@ html:has(#nl-badge-frame) #phone{padding-bottom:70px}
   html:has(#nl-badge-frame) #host main.play.here{padding-bottom:64px}.here .opt{font-size:24px}
   #host main.play.here.reveal{grid-template-rows:24vh 34vh minmax(0,1fr);grid-template-rows:24svh 34svh minmax(0,1fr)}
 }
-@media (prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-@supports (width:1cqw) and (translate:0){.screen .yt>*{left:50%;top:50%;translate:-50% -50%;width:max(100cqw,177.8cqh);height:max(100cqh,56.25cqw)}}
+@media (prefers-reduced-motion:reduce){.cover g{animation:none!important}*,*::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -335,9 +337,14 @@ async function begin(){
     root.replaceChildren(el("main", "poster", el("div", "", big(yt ? "No music" : "Connection lost", .3, "h1"), el("p", "sub", yt ? "YouTube isn\u2019t playing in this browser. Try again, or open the game in Chrome." : "Check the internet, then start a new game.")), btn("Try again", "btn", () => location.reload()))); }
   H.busy = false;
 }
+const RECORD = `<svg viewBox="0 0 200 200" aria-hidden="true"><g><circle cx="100" cy="100" r="99"/>
+<g fill="none" stroke="var(--stock)" stroke-width=".7" style="animation:none"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="76"/><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="52"/></g>
+<circle cx="100" cy="100" r="37" fill="var(--stock)"/><circle cx="100" cy="100" r="4.5"/>
+<text x="100" y="87" text-anchor="middle" font-size="13.5" font-weight="900" letter-spacing="-.3">Zim hits</text><text x="100" y="122" text-anchor="middle" font-size="11" font-weight="700">45 rpm</text></g></svg>`;
 function gameScreen(){
   decks = [new Deck, new Deck]; turn = 0;
-  const card = el("div", "card", "Get ready"), screen = el("div", "screen", decks[0].box, decks[1].box, card);
+  const card = el("div", "card", "Get ready"), cover = el("div", "cover"), screen = el("div", "screen", decks[0].box, decks[1].box, cover, card);
+  cover.innerHTML = RECORD; decks.forEach(x => { x.box.inert = true; x.box.setAttribute("aria-hidden", "true"); });
   const clock = el("div", "clock"), answered = el("div", "answered"), list = el("ol"), board = el("div", "board", list), verdict = el("div", "verdict"), ask = el("div", "ask"), track = el("div", "track");
   ask.hidden = track.hidden = true;
   const opts = el("div", "opts"), fuse = el("div", "fuse"), named = el("div", "named"), song = el("span", "song");
@@ -347,7 +354,7 @@ function gameScreen(){
   fuse.hidden = true;
   root.replaceChildren(el("div", "bar", song, H.local ? btn("Quit", "quiet", () => location.reload()) : el("span", "", "Join with " + H.code), pause, skip), main);
   main.classList.toggle("here", H.local);
-  ui = { verdict, ask, track, card, screen, named, list, board, opts, answered, clock, fuse, song, main };
+  ui = { cover, verdict, ask, track, card, screen, named, list, board, opts, answered, clock, fuse, song, main };
 }
 async function playRound(){
   const next = await upcoming;
@@ -362,7 +369,6 @@ async function playRound(){
   ui.song.textContent = `Song ${H.round} of ${H.total}`; ui.card.textContent = H.round === H.total ? "Last song" : "Get ready"; ui.card.hidden = false; ui.verdict.replaceChildren(); ui.ask.hidden = ui.track.hidden = true;
   if (taking) { ui.song.textContent += `, ${H.turn.name}`; ui.card.textContent = `${H.turn.name}, you\u2019re up`; }
   ui.card.classList.toggle("long", taking);
-  decks.forEach(x => x.box.classList.toggle("on", x === d));
   for (let c = 3; c > 0; c--) { ui.clock.textContent = c; beep(c === 1 ? 660 : 440, 0, .16); await until(startsAt - (c - 1) * 1000); }
 
   let allIn = 0, step = 0;
@@ -392,6 +398,7 @@ async function playRound(){
 
   let answers = {}, over = false;
   const tick = setInterval(() => {
+    ui.cover.classList.toggle("spin", d.playing);
     if (H.local) return;
     const left = Math.max(0, Math.ceil((endsAt - now()) / 1000));
     if (clock.textContent !== String(left)) { clock.textContent = left; if (left <= 5 && left > 0) { beep(880, 0, .06, .07); } }
@@ -426,13 +433,13 @@ async function playRound(){
   if (H.local) { const t = H.score[H.turn.id]; ui.verdict.replaceChildren(big(t.ok ? "Right" : t.a ? "Wrong" : "No answer", .24)); if (t.ok) ui.verdict.append(el("p", "", `in ${STEPS[answers[H.turn.id].step]} seconds`)); }
   anyone ? mbira([523, 659, 784, 1047]) : beep(150, 0, .5, .2, "sawtooth");
   ui.named.replaceChildren(big(song[0], .2), el("p", "", `${song[1]}, ${song[2]}`));
-  ui.main.classList.add("reveal");
+  ui.main.classList.add("reveal"); ui.cover.classList.add("spin");
   if (last) upcoming = null; else prepare();
   scoreboard(before);
   await sent; H.skip = false;
   const t = now() + (H.local ? 6500 : REVEAL_MS); await until(t, () => H.skip);
   while (H.paused) await sleep(150);
-  H.skip = false; await d.fade();
+  H.skip = false; await d.fade(); ui.cover.classList.remove("spin");
   return true;
 }
 const ranking = () => H.players.slice().sort((a, b) => (H.score[b.id]?.s || 0) - (H.score[a.id]?.s || 0) || a.name.localeCompare(b.name));
